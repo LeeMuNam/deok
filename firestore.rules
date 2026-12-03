@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAnon() { return request.auth.token.firebase.sign_in_provider == 'anonymous'; }
+    function coachUser() { return signedIn() && !isAnon(); }
+    function myEmail() {
+      return (request.auth.token.email != null && request.auth.token.email_verified == true)
+        ? request.auth.token.email.lower() : '';
+    }
+    function isCoachOf(d) {
+      return coachUser() && (d.coach == request.auth.uid || (myEmail() != '' && myEmail() in d.coachEmails));
+    }
+
+    // 회원 노트: 코치가 만들고, 회원은 노트 주소(추측 불가능한 ID)로만 들어옴
+    match /nb/{nb} {
+      allow create: if coachUser() && request.resource.data.coach == request.auth.uid
+                    && request.resource.data.coachEmails is list;
+      allow get:    if signedIn();
+      allow list:   if isCoachOf(resource.data);
+      allow update: if isCoachOf(resource.data) && request.resource.data.coach == resource.data.coach;
+      allow delete: if coachUser() && resource.data.coach == request.auth.uid;
+
+      // 기록·루틴·식단·체크·사진: 노트 주소를 아는 사람(회원·코치)만
+      match /{coll}/{doc} {
+        allow read, write: if signedIn() && exists(/databases/$(database)/documents/nb/$(nb));
+      }
+    }
+  }
+}
