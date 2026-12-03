@@ -376,7 +376,7 @@ const isPR=(s,e)=>{const b=bestBefore(s,e.name);return b>0&&exTop(e)>b};
 const DEF=()=>({log:{},meta:{total:0,start:'',trainer:'',goal:'',exImg:{},custom:{},plans:[]},routine:{days:{},note:'',at:0,by:''},diet:{kcal:'',protein:'',water:8,meals:{},guide:'',at:0,by:''},body:{entries:[]},check:{}});
 S=DEF();
 let ROLE='me',VIEW='me',DB=null,AS=null,SAMPLE=null,IMGOK=false,ST=null,NB=null,USER=null,NBS=[],UNSUB=[],NBDOC=null,MODE='',NOTEERR='';
-const MID=new URLSearchParams(location.search).get('m');if(MID){try{localStorage.setItem('ptnote.member',MID)}catch(e){}}
+const QS=new URLSearchParams(location.search);if(QS.has('coach')){try{localStorage.removeItem('ptnote.member')}catch(e){}}const MID=QS.get('m');if(MID){try{localStorage.setItem('ptnote.member',MID)}catch(e){}}
 const memberLink=id=>location.origin+location.pathname.replace(/index\.html$/,'')+'?m='+id;
 let addOpen=false,tab='cal',sel=null,calM=null,calD=today(),calF='all',planT='rt',planEdit=false,moreT='body',exSel='',metric='top',bodyM='weight',armDel=false,dirty=false;
 let LS2='ptnote.v2';
@@ -564,7 +564,7 @@ function renderSet(){
   <label for="ptr">담당 트레이너</label><input id="ptr" value="${esc(S.meta.trainer||'')}"><div class="bar"><button class="btn p" data-act="savemeta">저장</button></div></div></section>`;
  if(MODE==='coach'){h+=`<section id="secmb" class="sec"><h2>회원 관리</h2><p class="sub">회원마다 전용 주소가 있어요. 주소를 보내면 회원은 가입 없이 그 주소로 들어와서 기록·체크해요.</p><div class="card">${NBS.map(n=>`<div class="mrow"><div class="m"><b>${esc(n.memberName||'회원')} 님</b>${n.id===NB?' <span class="chip a">보는 중</span>':''}<div class="note" style="overflow-wrap:anywhere">${esc(memberLink(n.id))}</div></div><div class="bar" style="margin:6px 0 0"><button class="btn s p" data-share="${esc(n.id)}">주소 보내기</button><button class="btn s" data-copy="${esc(n.id)}">복사</button>${n.id!==NB?`<button class="btn s" data-open-nb="${esc(n.id)}">열기</button>`:''}</div></div>`).join('')}${memberAddHtml()}</div></section>
  <section id="secsh" class="sec"><h2>함께 보는 코치</h2><div class="card"><p class="note" style="margin-top:0">다른 코치도 ${esc(NBDOC&&NBDOC.memberName||'이 회원')} 님 노트를 함께 보게 하려면 그 코치의 이메일을 넣으세요. 그 코치도 이 앱에 코치로 가입해야 해요.</p>${(NBDOC&&NBDOC.coachEmails||[]).map(e=>`<div class="ck"><div class="m"><b>${esc(e)}</b></div><button class="btn s d" data-rmcoach="${esc(e)}">빼기</button></div>`).join('')}<div class="addrow" style="grid-template-columns:minmax(0,1fr) auto"><input id="cmail" type="email" placeholder="코치 이메일" aria-label="코치 이메일"><button class="btn s p" data-act="addcoach">추가</button></div></div></section>`}
- else{h+=`<section id="secin" class="sec"><h2>앱처럼 쓰기</h2><div class="card"><p style="margin-top:0">이 화면을 홈 화면에 추가하면 앱처럼 바로 열 수 있어요.</p><p class="note" style="margin:0"><b>안드로이드</b> 크롬 오른쪽 위 ⋮ → 홈 화면에 추가<br><b>아이폰</b> 사파리 아래 공유 버튼 → 홈 화면에 추가</p><p class="note">이 주소는 ${esc(NBDOC&&NBDOC.memberName||'회원')} 님 전용이에요. 다른 사람에게 보내지 마세요.</p></div></section>`}
+ else{h+=`<section id="secin" class="sec"><h2>앱처럼 쓰기</h2><div class="card"><p style="margin-top:0">이 화면을 홈 화면에 추가하면 앱처럼 바로 열 수 있어요.</p><p class="note" style="margin:0"><b>안드로이드</b> 크롬 오른쪽 위 ⋮ → 홈 화면에 추가<br><b>아이폰</b> 사파리 아래 공유 버튼 → 홈 화면에 추가</p><p class="note">이 주소는 ${esc(NBDOC&&NBDOC.memberName||'회원')} 님 전용이에요. 다른 사람에게 보내지 마세요.</p></div><div class="card" style="margin-top:10px"><p style="margin-top:0">코치님이세요?</p><div class="bar"><button class="btn" data-act="tocoach">코치로 로그인</button></div></div></section>`}
  h+=`<section id="secbk" class="sec"><h2>백업</h2><div class="card"><p class="note" style="margin-top:0">기록은 자동으로 클라우드에 저장돼요. 따로 보관하거나 Claude 버전의 기록을 옮겨올 때 아래를 쓰세요. 사진·영상 파일은 포함되지 않아요.</p><div class="bar"><button class="btn" data-act="export">전체 기록 복사</button><button class="btn" data-act="importshow">붙여넣어 복원</button></div><div id="io"></div></div></section>`;
  if(MODE==='coach')h+=`<section id="secac" class="sec"><h2>계정</h2><div class="card"><p style="margin-top:0">${esc(USER?USER.email||'':'')}</p><div class="bar"><button class="btn" data-act="logout">로그아웃</button></div></div></section>`;
  $('#main').innerHTML=h}
@@ -1016,6 +1016,7 @@ $('#main').addEventListener('click',async ev=>{const t=ev.target;
  if(a==='addmenu'){addOpen=!addOpen;render();return}
  if(a==='addcoach'){const e=$('#cmail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast('이메일을 확인해 주세요');return}$('#cmail').blur();const arr=[...new Set([...(NBDOC.coachEmails||[]),e])];try{await fs.doc('nb/'+NB).update({coachEmails:arr});NBDOC.coachEmails=arr;render();toast('코치를 추가했어요 — 코치님께 이 주소와 이메일로 로그인하라고 알려주세요')}catch(err){toast('추가하지 못했어요')}return}
  if(a==='logout'){await auth.signOut();return}
+ if(a==='tocoach'){try{localStorage.removeItem('ptnote.member')}catch(e){}location.href=location.pathname+'?coach';return}
  if(a==='addmember'){const n=$('#mname').value.trim();if(!n){$('#mname').focus();return}$('#mname').blur();try{const id=await createNote(n);try{localStorage.setItem('ptnote.nb',id)}catch(e){}await loadNotes(id);tab='set';render();setTimeout(()=>document.getElementById('secmb')?.scrollIntoView(),50);toast(`${n} 님을 추가했어요 — '주소 보내기'로 회원에게 보내세요`)}catch(e){toast('회원을 추가하지 못했어요')}return}
  if(a==='back'){sel=null;armDel=false;render();return}
  if(a==='edit')return openEditor(sel);
@@ -1077,6 +1078,7 @@ else{
  try{if(CFG.storageBucket)ST=firebase.storage()}catch(e){ST=null}
  auth.onAuthStateChanged(async u=>{USER=u;UNSUB.forEach(f=>{try{f()}catch(e){}});UNSUB=[];
   let mid=MID;if(!mid&&(!u||u.isAnonymous)){try{mid=localStorage.getItem('ptnote.member')}catch(e){}}
+  if(!mid&&u&&u.isAnonymous&&QS.has('coach')){await auth.signOut();return}
   if(mid&&(!u||u.isAnonymous||MID)){ // 회원: 받은 주소로 바로 사용
    if(!u){try{await auth.signInAnonymously()}catch(e){setSync('연결 실패');NOTEERR='연결하지 못했어요. 인터넷 연결을 확인해 주세요.';render()}return}
    $('#auth').hidden=true;MODE='member';AS={upload:true};$('#nbsel').hidden=true;await openMember(mid);return}
